@@ -6,6 +6,8 @@ $(function(){
     const selectFilmy = document.getElementById("filmy");
     const salaDiv = document.getElementById("sala");
     const podsumowanieDiv = document.getElementById("podsumowanie");
+    const sekcjaSali = document.getElementById("sekcja-sali");
+    const tytulFilmu = document.getElementById("tytulFilmu");
 
     //Osobna sala dla każdego seansu
     const sale = {};
@@ -112,13 +114,22 @@ $(function(){
     }
 
     function pokazSeans(){
-        const idFilmu = selectFilmy.options[selectFilmy.selectedIndex].id;
+        //Sala jest ukryta dopoki nie wybierze sie filmu
+        if(selectFilmy.value === ""){
+            sekcjaSali.classList.add("d-none");
+            return;
+        }
+
+        const opcja = selectFilmy.options[selectFilmy.selectedIndex];
+        const idFilmu = opcja.id;
         if(!sale[idFilmu]){
             sale[idFilmu] = losujSale();
         }
+
+        tytulFilmu.textContent = opcja.textContent;
         rysujSale(idFilmu);
+        sekcjaSali.classList.remove("d-none");
     }
 
     selectFilmy.addEventListener("change", pokazSeans);
-    pokazSeans();
 })
