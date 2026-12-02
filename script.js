@@ -3,13 +3,23 @@ $(function(){
     const miejsca = 10;
     const litery = "ABCDEFGH";
     const procent_zajetych = 0.2;
-    const selectFilmy = document.getElementById("filmy");
+
+    const godziny = {
+        f1: ["14:00", "17:30", "20:00"],
+        f2: ["15:00", "18:00", "21:00"],
+        f3: ["16:00", "19:00", "22:00"]
+    };
+
     const salaDiv = document.getElementById("sala");
     const podsumowanieDiv = document.getElementById("podsumowanie");
-    const sekcjaSali = document.getElementById("sekcja-sali");
+    const widokFilmow = document.getElementById("widok-filmow");
+    const widokGodzin = document.getElementById("widok-godzin");
+    const widokSali = document.getElementById("widok-sali");
+    const godzinyDiv = document.getElementById("godziny");
     const tytulFilmu = document.getElementById("tytulFilmu");
+    const tytulSeansu = document.getElementById("tytulSeansu");
 
-    //Osobna sala dla każdego seansu
+    //Osobna sala dla każdego seansu (film + godzina)
     const sale = {};
 
     function losujSale(){
@@ -39,7 +49,6 @@ $(function(){
         return sala;
     }
 
-    //Klasy Bootstrapa
     function Miejsca(status){
         const baza = "btn btn-sm w-100 ";
         if(status === "zajete") return baza + "btn-secondary";
@@ -113,23 +122,56 @@ $(function(){
         aktualizujPodsumowanie(idFilmu);
     }
 
-    function pokazSeans(){
-        //Sala jest ukryta dopoki nie wybierze sie filmu
-        if(selectFilmy.value === ""){
-            sekcjaSali.classList.add("d-none");
-            return;
+    function pokazGodziny(idFilmu, tytul){
+        tytulFilmu.textContent = tytul;
+        godzinyDiv.innerHTML = "";
+
+        for(let i = 0; i < godziny[idFilmu].length; i++){
+            const godzina = godziny[idFilmu][i];
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn btn-outline-primary btn-lg";
+            btn.textContent = godzina;
+            btn.addEventListener("click", function(){
+                pokazSeans(idFilmu + "-" + godzina, tytul + " – " + godzina);
+            });
+            godzinyDiv.appendChild(btn);
         }
 
-        const opcja = selectFilmy.options[selectFilmy.selectedIndex];
-        const idFilmu = opcja.id;
-        if(!sale[idFilmu]){
-            sale[idFilmu] = losujSale();
-        }
-
-        tytulFilmu.textContent = opcja.textContent;
-        rysujSale(idFilmu);
-        sekcjaSali.classList.remove("d-none");
+        widokFilmow.classList.add("d-none");
+        widokSali.classList.add("d-none");
+        widokGodzin.classList.remove("d-none");
     }
 
-    selectFilmy.addEventListener("change", pokazSeans);
+    function pokazSeans(idSeansu, opis){
+        if(!sale[idSeansu]){
+            sale[idSeansu] = losujSale();
+        }
+
+        tytulSeansu.textContent = opis;
+        rysujSale(idSeansu);
+
+        widokGodzin.classList.add("d-none");
+        widokSali.classList.remove("d-none");
+    }
+
+    const przyciskiFilmow = document.querySelectorAll(".wybierz-godzine");
+    for(let i = 0; i < przyciskiFilmow.length; i++){
+        przyciskiFilmow[i].addEventListener("click", function(e){
+            e.preventDefault();
+            const idFilmu = this.getAttribute("data-film");
+            const tytul = this.closest(".card").querySelector(".card-title").textContent;
+            pokazGodziny(idFilmu, tytul);
+        });
+    }
+
+    document.getElementById("wrocDoFilmow").addEventListener("click", function(){
+        widokGodzin.classList.add("d-none");
+        widokFilmow.classList.remove("d-none");
+    });
+
+    document.getElementById("wrocDoGodzin").addEventListener("click", function(){
+        widokSali.classList.add("d-none");
+        widokGodzin.classList.remove("d-none");
+    });
 })

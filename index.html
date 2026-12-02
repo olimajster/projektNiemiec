@@ -7,37 +7,71 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <title>Rezerwacja miejsc w kinie</title>
 </head>
-<body class="bg-light">
-    <div class="container py-5">
+<body>
+<div class="container py-4">
         <div class="row justify-content-center">
-            <div class="col-12 col-md-10 col-lg-7">
+            <div class="col-12 col-lg-10">
 
-                <div class="text-center mb-4">
-                    <h1 class="display-6 fw-bold">Rezerwacja miejsc w kinie</h1>
-                    <p class="text-secondary mb-0">Wybierz film, a następnie miejsca na sali.</p>
-                </div>
+                <div id="widok-filmow">
+                <h2 class="mb-3">Wybierz swój seans</h2>
 
-                <div class="card shadow-sm mb-4">
-                    <div class="card-body">
-                        <label for="filmy" class="form-label fw-semibold">Repertuar</label>
-                        <select id="filmy" class="form-select form-select-lg">
-                            <option value="" selected>-- Wybierz film --</option>
-                            <option id="f1">Gwiezdne wojny: Wojny klonów</option>
-                            <option id="f2">Avengers: Doomsday</option>
-                            <option id="f3">Obecność</option>
-                        </select>
+                <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <div class="card h-100">
+                            <img src="..." class="card-img-top" alt="...">
+                                <div class="card-body d-flex flex-column">
+                                    <h5 class="card-title">Gwiezdne wojny: Wojny klonów</h5>
+                                    <p class="card-text">Wojny klonów ogarniają całą galaktykę, a rycerze Jedi walczą o utrzymanie porządku i przywrócenie pokoju. Coraz więcej systemów pada ofiarą ciemnej strony Mocy, a Galaktyczna Republika mierzy się z rosnącą potęgą Separatystów i ich ogromną armią droidów.</p>
+                                    <a href="#" class="btn btn-primary wybierz-godzine mt-auto" data-film="f1">Wybierz godzinę seansu</a>
+                                </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="card h-100">
+                            <img src="..." class="card-img-top" alt="...">
+                                <div class="card-body d-flex flex-column">
+                                    <h5 class="card-title">Avengers: Doomsday</h5>
+                                    <p class="card-text">W obliczu rozpadu multiwersum bohaterowie z różnych światów — w tym Avengers, Fantastyczna Czwórka, X-Meni oraz wojownicy Wakandy — stają na kursie kolizyjnym wobec egzystencjalnego zagrożenia. Muszą połączyć siły przeciwko Victorowi von Doomowi / Doktorowi Doomowi, mistrzowi nauki i magii, który dąży do podporządkowania sobie multiwersum.</p>
+                                    <a href="#" class="btn btn-primary wybierz-godzine mt-auto" data-film="f2">Wybierz godzinę seansu</a>
+                                </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="card h-100">
+                            <img src="..." class="card-img-top" alt="...">
+                                <div class="card-body d-flex flex-column">
+                                    <h5 class="card-title">Obecność</h5>
+                                    <p class="card-text">Zanim powstało Amityville, było Harrisville. Oparta na prawdziwych wydarzeniach Obecność opowiada przerażającą historię Eda i Lorraine Warrenów (Patrick Wilson, Vera Farmiga) – światowej sławy badaczy zjawisk paranormalnych, którzy zostają wezwani na pomoc przez rodzinę terroryzowaną na odludnej farmie przez mroczną siłę. Zmuszeni do konfrontacji z potężnym demonem Warrenowie odkrywają, że trafili na najbardziej przerażający przypadek w swojej dotychczasowej karierze.</p>
+                                    <a href="#" class="btn btn-primary wybierz-godzine mt-auto" data-film="f3">Wybierz godzinę seansu</a>
+                                </div>
+                        </div>
                     </div>
                 </div>
+                </div>
 
-                <div id="sekcja-sali" class="d-none">
-                    <h3 id="tytulFilmu" class="text-center mb-3"></h3>
+                <div id="widok-godzin" class="d-none">
+                    <button type="button" id="wrocDoFilmow" class="btn btn-outline-secondary mb-3">← Wróć do filmów</button>
+                    <h3 id="tytulFilmu" class="mb-3"></h3>
+                    <h5 class="mb-3">Wybierz godzinę seansu:</h5>
+                    <div id="godziny" class="d-flex flex-wrap gap-2"></div>
+                </div>
+
+                <div id="widok-sali" class="d-none">
+                    <button type="button" id="wrocDoGodzin" class="btn btn-outline-secondary mb-3">← Wróć do godzin</button>
+                    <h3 id="tytulSeansu" class="text-center mb-3"></h3>
+
                     <div class="bg-dark text-white text-center small py-1 rounded-bottom-pill mb-4">EKRAN</div>
+
                     <div id="sala"></div>
+
                     <div class="d-flex justify-content-center gap-2 mt-4">
                         <span class="badge border border-success text-success">wolne</span>
                         <span class="badge text-bg-primary">wybrane</span>
                         <span class="badge text-bg-secondary">zajęte</span>
                     </div>
+
                     <div id="podsumowanie" class="alert alert-light border text-center mt-4"></div>
                 </div>
 
