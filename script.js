@@ -30,8 +30,27 @@ $(function(){
     const tytulSeansu = document.getElementById("tytulSeansu");
     const alertLimit = document.getElementById("alertLimit");
 
+    const podsumowanieKarta = document.getElementById("podsumowanie");
+    const dalej = document.getElementById("dalej");
+    const formularz = document.getElementById("formularz");
+    const poleImie = document.getElementById("validationCustom01");
+    const poleNazwisko = document.getElementById("validationCustom02");
+    const poleTelefon = document.getElementById("validationCustomUsername");
+    const poleEmail = document.getElementById("validationCustom03");
+    const poleRegulamin = document.getElementById("invalidCheck");
+    const potwierdzenie = document.getElementById("potwierdzenie");
+    const potwierdzenieTresc = document.getElementById("potwierdzenieTresc");
+
+    const reImie = /^[A-Za-ząćęłńóśźżĄĆĘŁŃÓŚŹŻ]{2,}$/;
+    const reEmail = /^\S+@(gmail\.com|wp\.pl|onet\.pl|interia\.pl|outlook\.com|o2\.pl|yahoo\.com)$/i;
+    const reTelefon = /^\d{9}$/;
+
     const sale = {};
     const bilety = {};
+
+    let aktualnySeans = "";
+    let aktualnyOpis = "";
+    let etap = "wybor";
 
     function losujSale(){
         const razem = rzedy * miejsca;
@@ -103,6 +122,14 @@ $(function(){
         return ile;
     }
 
+    function ustawEtap(nowyEtap){
+        etap = nowyEtap;
+        dalej.classList.toggle("d-none", etap !== "wybor");
+        formularz.classList.toggle("d-none", etap !== "formularz");
+        potwierdzenie.classList.toggle("d-none", etap !== "potwierdzone");
+        podsumowanieKarta.classList.toggle("d-none", etap === "potwierdzone");
+    }
+
     function aktualizujPodsumowanie(idFilmu){
         const stan = sale[idFilmu];
         const typy = bilety[idFilmu];
@@ -169,6 +196,11 @@ $(function(){
             listaDiv.textContent = "Nie wybrano jeszcze żadnego miejsca.";
         }
         sumaSpan.textContent = formatujCene(suma);
+
+        dalej.disabled = ile === 0;
+        if(etap === "formularz" && ile === 0){
+            ustawEtap("wybor");
+        }
     }
 
     function rysujSale(idFilmu){
@@ -229,6 +261,85 @@ $(function(){
         aktualizujPodsumowanie(idFilmu);
     }
 
+    function ustawStan(pole, ok){
+        pole.classList.toggle("is-valid", ok);
+        pole.classList.toggle("is-invalid", !ok);
+        return ok;
+    }
+
+    function sprawdzImie(){
+        const v = poleImie.value.trim();
+        return ustawStan(poleImie, v.length >= 2 && reImie.test(v));
+    }
+
+    function sprawdzNazwisko(){
+        const v = poleNazwisko.value.trim();
+        return ustawStan(poleNazwisko, v.length >= 2 && reImie.test(v));
+    }
+
+    function sprawdzTelefon(){
+        const v = poleTelefon.value.replace(/\s/g, "");
+        return ustawStan(poleTelefon, reTelefon.test(v));
+    }
+
+    function sprawdzEmail(){
+        return ustawStan(poleEmail, reEmail.test(poleEmail.value.trim()));
+    }
+
+    function sprawdzRegulamin(){
+        return ustawStan(poleRegulamin, poleRegulamin.checked);
+    }
+
+    function resetujFormularz(){
+        formularz.reset();
+        const pola = [poleImie, poleNazwisko, poleTelefon, poleEmail, poleRegulamin];
+        for(let i = 0; i < pola.length; i++){
+            pola[i].classList.remove("is-valid", "is-invalid");
+        }
+    }
+
+    function dodajLinie(tekst, klasa){
+        const p = document.createElement("p");
+        p.className = klasa || "mb-1";
+        p.textContent = tekst;
+        potwierdzenieTresc.appendChild(p);
+    }
+
+    function zarezerwuj(){
+        const stan = sale[aktualnySeans];
+        const typy = bilety[aktualnySeans];
+        const lista = [];
+        let suma = 0;
+
+        for(let r = 0; r < rzedy; r++){
+            for(let m = 0; m < miejsca; m++){
+                if(stan[r][m] === "wybrane"){
+                    const cena = liczCene(r, typy[r][m]);
+                    suma += cena;
+                    lista.push(litery[r] + (m + 1) + " – " + typy[r][m] + " – " + formatujCene(cena));
+                    stan[r][m] = "zajete";
+                    typy[r][m] = "normalny";
+                }
+            }
+        }
+
+        potwierdzenieTresc.innerHTML = "";
+        dodajLinie("Numer rezerwacji: R-" + (100000 + Math.floor(Math.random() * 900000)), "fw-bold mb-2");
+        dodajLinie("Seans: " + aktualnyOpis);
+        dodajLinie("Imię i nazwisko: " + poleImie.value.trim() + " " + poleNazwisko.value.trim());
+        dodajLinie("E-mail: " + poleEmail.value.trim());
+        dodajLinie("Telefon: " + poleTelefon.value.replace(/\s/g, ""), "mb-2");
+        dodajLinie("Miejsca:", "mb-1 fw-semibold");
+        for(let i = 0; i < lista.length; i++){
+            dodajLinie(lista[i], "mb-0 ms-3");
+        }
+        dodajLinie("Do zapłaty: " + formatujCene(suma), "fw-bold mt-2 mb-0");
+
+        ustawEtap("potwierdzone");
+        rysujSale(aktualnySeans);
+        resetujFormularz();
+    }
+
     function pokazGodziny(idFilmu, tytul){
         tytulFilmu.textContent = tytul;
         godzinyDiv.innerHTML = "";
@@ -256,6 +367,11 @@ $(function(){
             bilety[idSeansu] = utworzBilety();
         }
 
+        aktualnySeans = idSeansu;
+        aktualnyOpis = opis;
+        resetujFormularz();
+        ustawEtap("wybor");
+
         tytulSeansu.textContent = opis;
         rysujSale(idSeansu);
         alertLimit.classList.add("d-none");
@@ -274,6 +390,46 @@ $(function(){
         });
     }
 
+    dalej.addEventListener("click", function(){
+        ustawEtap("formularz");
+        poleImie.focus();
+    });
+
+    formularz.addEventListener("submit", function(e){
+        e.preventDefault();
+
+        const imieOk = sprawdzImie();
+        const nazwiskoOk = sprawdzNazwisko();
+        const telefonOk = sprawdzTelefon();
+        const emailOk = sprawdzEmail();
+        const regulaminOk = sprawdzRegulamin();
+
+        if(imieOk && nazwiskoOk && telefonOk && emailOk && regulaminOk){
+            zarezerwuj();
+        }
+    });
+
+    const poleDoSprawdzenia = [
+        {pole: poleImie, sprawdz: sprawdzImie, zdarzenie: "input"},
+        {pole: poleNazwisko, sprawdz: sprawdzNazwisko, zdarzenie: "input"},
+        {pole: poleTelefon, sprawdz: sprawdzTelefon, zdarzenie: "input"},
+        {pole: poleEmail, sprawdz: sprawdzEmail, zdarzenie: "input"},
+        {pole: poleRegulamin, sprawdz: sprawdzRegulamin, zdarzenie: "change"}
+    ];
+    for(let i = 0; i < poleDoSprawdzenia.length; i++){
+        const p = poleDoSprawdzenia[i];
+        p.pole.addEventListener(p.zdarzenie, function(){
+            if(p.pole.classList.contains("is-invalid")){
+                p.sprawdz();
+            }
+        });
+    }
+
+    document.getElementById("nowaRezerwacja").addEventListener("click", function(){
+        widokSali.classList.add("d-none");
+        widokFilmow.classList.remove("d-none");
+    });
+
     document.getElementById("zamknijAlert").addEventListener("click", function(){
         alertLimit.classList.add("d-none");
     });
@@ -287,4 +443,6 @@ $(function(){
         widokSali.classList.add("d-none");
         widokGodzin.classList.remove("d-none");
     });
+
+    ustawEtap("wybor");
 })
