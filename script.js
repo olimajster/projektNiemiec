@@ -10,6 +10,8 @@ $(function(){
     const znizka = 0.3;
     const pierwszy_rzad_vip = 6;
 
+    const prefiks_klucza = "kino_seans_";
+
     const godziny = {
         f1: ["10:00", "13:00", "16:00", "19:00", "22:00"],
         f2: ["09:00", "12:00", "15:00", "18:00", "21:00"],
@@ -47,6 +49,7 @@ $(function(){
 
     const sale = {};
     const bilety = {};
+    const rezerwacje = {};
 
     let aktualnySeans = "";
     let aktualnyOpis = "";
@@ -77,6 +80,50 @@ $(function(){
             }
         }
         return sala;
+    }
+
+    //Zapisywanie sali i rezerwacji seansu
+    function zapiszSeans(idSeansu){
+        const doZapisu = [];
+        for(let r = 0; r < rzedy; r++){
+            doZapisu[r] = [];
+            for(let m = 0; m < miejsca; m++){
+                doZapisu[r][m] = sale[idSeansu][r][m] === "zajete" ? "zajete" : "wolne";
+            }
+        }
+        try{
+            localStorage.setItem(prefiks_klucza + idSeansu, JSON.stringify({
+                sala: doZapisu,
+                rezerwacje: rezerwacje[idSeansu]
+            }));
+        }catch(e){
+
+        }
+    }
+
+    //Wczytywanie seansu z localStorage jak go nie ma zwraca null
+    function wczytajSeans(idSeansu){
+        try{
+            const tekst = localStorage.getItem(prefiks_klucza + idSeansu);
+            if(!tekst){
+                return null;
+            }
+            const dane = JSON.parse(tekst);
+            if(!dane || !Array.isArray(dane.sala) || dane.sala.length !== rzedy){
+                return null;
+            }
+            for(let r = 0; r < rzedy; r++){
+                if(!Array.isArray(dane.sala[r]) || dane.sala[r].length !== miejsca){
+                    return null;
+                }
+            }
+            if(!Array.isArray(dane.rezerwacje)){
+                dane.rezerwacje = [];
+            }
+            return dane;
+        }catch(e){
+            return null;
+        }
     }
 
     function utworzBilety(){
@@ -309,6 +356,7 @@ $(function(){
         const stan = sale[aktualnySeans];
         const typy = bilety[aktualnySeans];
         const lista = [];
+        const miejscaRezerwacji = [];
         let suma = 0;
 
         for(let r = 0; r < rzedy; r++){
@@ -317,14 +365,30 @@ $(function(){
                     const cena = liczCene(r, typy[r][m]);
                     suma += cena;
                     lista.push(litery[r] + (m + 1) + " – " + typy[r][m] + " – " + formatujCene(cena));
+                    miejscaRezerwacji.push({miejsce: litery[r] + (m + 1), bilet: typy[r][m], cena: cena});
                     stan[r][m] = "zajete";
                     typy[r][m] = "normalny";
                 }
             }
         }
 
+        const numer = "R-" + (100000 + Math.floor(Math.random() * 900000));
+
+        //Dopisanie rezerwacji seansu i zapis w ls
+        rezerwacje[aktualnySeans].push({
+            numer: numer,
+            imie: poleImie.value.trim(),
+            nazwisko: poleNazwisko.value.trim(),
+            email: poleEmail.value.trim(),
+            telefon: poleTelefon.value.replace(/\s/g, ""),
+            miejsca: miejscaRezerwacji,
+            suma: suma,
+            data: new Date().toISOString()
+        });
+        zapiszSeans(aktualnySeans);
+
         potwierdzenieTresc.innerHTML = "";
-        dodajLinie("Numer rezerwacji: R-" + (100000 + Math.floor(Math.random() * 900000)), "fw-bold mb-2");
+        dodajLinie("Numer rezerwacji: " + numer, "fw-bold mb-2");
         dodajLinie("Seans: " + aktualnyOpis);
         dodajLinie("Imię i nazwisko: " + poleImie.value.trim() + " " + poleNazwisko.value.trim());
         dodajLinie("E-mail: " + poleEmail.value.trim());
@@ -363,7 +427,15 @@ $(function(){
 
     function pokazSeans(idSeansu, opis){
         if(!sale[idSeansu]){
-            sale[idSeansu] = losujSale();
+            const zapisany = wczytajSeans(idSeansu);
+            if(zapisany){
+                sale[idSeansu] = zapisany.sala;
+                rezerwacje[idSeansu] = zapisany.rezerwacje;
+            }else{
+                sale[idSeansu] = losujSale();
+                rezerwacje[idSeansu] = [];
+                zapiszSeans(idSeansu);
+            }
             bilety[idSeansu] = utworzBilety();
         }
 
