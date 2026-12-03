@@ -1,14 +1,14 @@
 $(function(){
-    const rzedy = 8;
-    const miejsca = 10;
-    const litery = "ABCDEFGH";
-    const procent_zajetych = 0.2;
-    const limit_miejsc = 6;
+    const rzedy = 8;                    
+    const miejsca = 10;                 
+    const litery = "ABCDEFGH";          
+    const procent_zajetych = 0.2;       
+    const limit_miejsc = 6;             
 
-    const cena_standard = 2500;
-    const cena_vip = 3500;
-    const znizka = 0.3;
-    const pierwszy_rzad_vip = 6;
+    const cena_standard = 2500;         
+    const cena_vip = 3500;              
+    const znizka = 0.3;                 
+    const pierwszy_rzad_vip = 6;        
 
     const prefiks_klucza = "kino_seans_";
 
@@ -18,7 +18,10 @@ $(function(){
         f3: ["12:20", "14:50", "17:20", "19:50", "21:20"],
         f4: ["08:05", "10:35", "13:05", "15:35", "17:05", "19:35", "22:05"],
         f5: ["08:10", "10:40", "13:10", "15:40", "17:10", "19:40", "22:10"],
-        f6: ["11:30", "14:00", "16:30", "19:00", "21:30"]
+        f6: ["11:30", "14:00", "16:30", "19:00", "21:30"],
+        f7: ["09:30", "12:15", "15:00", "17:45", "20:30"],
+        f8: ["10:10", "12:40", "15:10", "17:40", "20:10"],
+        f9: ["11:00", "13:20", "15:40", "18:00", "20:20"]
     };
 
     const salaDiv = document.getElementById("sala");
@@ -27,6 +30,8 @@ $(function(){
     const widokFilmow = document.getElementById("widok-filmow");
     const widokGodzin = document.getElementById("widok-godzin");
     const widokSali = document.getElementById("widok-sali");
+    const widokBiletow = document.getElementById("widok-biletow");// widok z rezerwacjami
+    const listaRezerwacjiDiv = document.getElementById("mojeRezerwacje");// tu trafiają karty rezerwacji
     const godzinyDiv = document.getElementById("godziny");
     const tytulFilmu = document.getElementById("tytulFilmu");
     const tytulSeansu = document.getElementById("tytulSeansu");
@@ -47,17 +52,19 @@ $(function(){
     const reEmail = /^\S+@(gmail\.com|wp\.pl|onet\.pl|interia\.pl|outlook\.com|o2\.pl|yahoo\.com)$/i;
     const reTelefon = /^\d{9}$/;
 
-    const sale = {};
-    const bilety = {};
-    const rezerwacje = {};
+    const sale = {};            
+    const bilety = {};          
+    const rezerwacje = {};      
 
-    let aktualnySeans = "";
-    let aktualnyOpis = "";
-    let etap = "wybor";
+    let aktualnySeans = "";     
+    let aktualnyOpis = "";      
+    let etap = "wybor";         
 
+    //Zwraca sale 8x10 (losowo zajętych 20% miejsc)
     function losujSale(){
         const razem = rzedy * miejsca;
         const liczbaZajetych = Math.round(razem * procent_zajetych);
+
         const indeksy = [];
         for(let i = 0; i < razem; i++){
             indeksy.push(i);
@@ -101,7 +108,7 @@ $(function(){
         }
     }
 
-    //Wczytywanie seansu z localStorage jak go nie ma zwraca null
+    //Wszytuje seans z ls gdy go nie ma zwraca null
     function wczytajSeans(idSeansu){
         try{
             const tekst = localStorage.getItem(prefiks_klucza + idSeansu);
@@ -126,6 +133,7 @@ $(function(){
         }
     }
 
+    //Każdy bilet domyślnie jest ustawiony na normalny
     function utworzBilety(){
         const typy = [];
         for(let r = 0; r < rzedy; r++){
@@ -156,6 +164,7 @@ $(function(){
         return baza + "btn-outline-success";
     }
 
+    //Liczy ile miejsc jest wybrane
     function liczWybrane(idFilmu){
         const stan = sale[idFilmu];
         let ile = 0;
@@ -169,6 +178,7 @@ $(function(){
         return ile;
     }
 
+    //Pokazuje i ukrywa przysik Dalej oraz formularz i potwierdzenie
     function ustawEtap(nowyEtap){
         etap = nowyEtap;
         dalej.classList.toggle("d-none", etap !== "wybor");
@@ -176,7 +186,7 @@ $(function(){
         potwierdzenie.classList.toggle("d-none", etap !== "potwierdzone");
         podsumowanieKarta.classList.toggle("d-none", etap === "potwierdzone");
     }
-
+    //Lista wybranych miejsc bilet cena i suma
     function aktualizujPodsumowanie(idFilmu){
         const stan = sale[idFilmu];
         const typy = bilety[idFilmu];
@@ -345,6 +355,7 @@ $(function(){
         }
     }
 
+    //Potwierdzenie rezerwacji
     function dodajLinie(tekst, klasa){
         const p = document.createElement("p");
         p.className = klasa || "mb-1";
@@ -352,6 +363,7 @@ $(function(){
         potwierdzenieTresc.appendChild(p);
     }
 
+    //Wybrane miejsca są zajęte, zapisują się w ls i pokazuje sie potwierdzenie
     function zarezerwuj(){
         const stan = sale[aktualnySeans];
         const typy = bilety[aktualnySeans];
@@ -402,6 +414,117 @@ $(function(){
         ustawEtap("potwierdzone");
         rysujSale(aktualnySeans);
         resetujFormularz();
+    }
+
+    function tytulFilmuPoId(idFilmu){
+        const przycisk = document.querySelector('.wybierz-godzine[data-film="' + idFilmu + '"]');
+        if(przycisk){
+            return przycisk.closest(".card").querySelector(".card-title").textContent;
+        }
+        return idFilmu;
+    }
+
+    //Pokazuje rezerwacje seansów z ls od najnowszych 
+    function wczytajWszystkieRezerwacje(){
+        const wszystkie = [];
+        try{
+            for(let i = 0; i < localStorage.length; i++){
+                const klucz = localStorage.key(i);
+                if(klucz.indexOf(prefiks_klucza) !== 0){
+                    continue;
+                }
+                const idSeansu = klucz.slice(prefiks_klucza.length);
+                const dane = wczytajSeans(idSeansu);
+                if(!dane){
+                    continue;
+                }
+                for(let j = 0; j < dane.rezerwacje.length; j++){
+                    wszystkie.push({idSeansu: idSeansu, rezerwacja: dane.rezerwacje[j]});
+                }
+            }
+        }catch(e){
+
+        }
+
+        //Sortowanie biletów (od najnowszych)
+        wszystkie.sort(function(a, b){
+            const dataA = a.rezerwacja.data ? new Date(a.rezerwacja.data).getTime() : 0;
+            const dataB = b.rezerwacja.data ? new Date(b.rezerwacja.data).getTime() : 0;
+            return dataB - dataA;
+        });
+        return wszystkie;
+    }
+
+    function dodajWiersz(rodzic, tekst, klasa){
+        const p = document.createElement("p");
+        p.className = klasa || "mb-1";
+        p.textContent = tekst;
+        rodzic.appendChild(p);
+    }
+
+    function pokazBilety(){
+        listaRezerwacjiDiv.innerHTML = "";
+        const wszystkie = wczytajWszystkieRezerwacje();
+
+        if(wszystkie.length === 0){
+            const info = document.createElement("div");
+            info.className = "alert alert-light border text-center";
+            info.textContent = "Nie masz jeszcze żadnych rezerwacji.";
+            listaRezerwacjiDiv.appendChild(info);
+        }
+
+        for(let i = 0; i < wszystkie.length; i++){
+            const rez = wszystkie[i].rezerwacja;
+            const czesci = wszystkie[i].idSeansu.split("-");
+            const idFilmu = czesci[0];
+            const godzina = czesci[1];
+
+            const karta = document.createElement("div");
+            karta.className = "card w-100 mb-3";
+
+            const naglowek = document.createElement("div");
+            naglowek.className = "card-header d-flex justify-content-between align-items-center";
+            const tytul = document.createElement("strong");
+            tytul.textContent = tytulFilmuPoId(idFilmu) + " – " + godzina;
+            const numer = document.createElement("span");
+            numer.className = "badge text-bg-success";
+            numer.textContent = rez.numer;
+            naglowek.appendChild(tytul);
+            naglowek.appendChild(numer);
+            karta.appendChild(naglowek);
+
+            //Treść biletów (dane klienta, ilość miejsc, typ biletu i cena)
+            const cialo = document.createElement("div");
+            cialo.className = "card-body";
+            dodajWiersz(cialo, "Imię i nazwisko: " + rez.imie + " " + rez.nazwisko);
+            dodajWiersz(cialo, "E-mail: " + rez.email);
+            dodajWiersz(cialo, "Telefon: " + rez.telefon, "mb-2");
+            dodajWiersz(cialo, "Miejsca:", "mb-1 fw-semibold");
+            for(let j = 0; j < rez.miejsca.length; j++){
+                const m = rez.miejsca[j];
+                dodajWiersz(cialo, m.miejsce + " – " + m.bilet + " – " + formatujCene(m.cena), "mb-0 ms-3");
+            }
+            karta.appendChild(cialo);
+
+            //Data złożenia rezerwacji
+            const stopka = document.createElement("div");
+            stopka.className = "card-footer d-flex justify-content-between";
+            const suma = document.createElement("strong");
+            suma.textContent = "Razem: " + formatujCene(rez.suma);
+            const data = document.createElement("span");
+            data.className = "text-secondary small";
+            data.textContent = rez.data ? new Date(rez.data).toLocaleString("pl-PL") : "";
+            stopka.appendChild(suma);
+            stopka.appendChild(data);
+            karta.appendChild(stopka);
+
+            listaRezerwacjiDiv.appendChild(karta);
+        }
+
+        widokFilmow.classList.add("d-none");
+        widokGodzin.classList.add("d-none");
+        widokSali.classList.add("d-none");
+        widokBiletow.classList.remove("d-none");
     }
 
     function pokazGodziny(idFilmu, tytul){
@@ -496,6 +619,16 @@ $(function(){
             }
         });
     }
+
+    document.getElementById("pokazBilety").addEventListener("click", function(e){
+        e.preventDefault();
+        pokazBilety();
+    });
+
+    document.getElementById("wrocZBiletow").addEventListener("click", function(){
+        widokBiletow.classList.add("d-none");
+        widokFilmow.classList.remove("d-none");
+    });
 
     document.getElementById("nowaRezerwacja").addEventListener("click", function(){
         widokSali.classList.add("d-none");
